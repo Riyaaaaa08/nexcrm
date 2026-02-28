@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexCRM — Enterprise CRM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:       #0D1B2A;
+      --navy-light: #162236;
+      --navy-mid:   #1E3354;
+      --slate:      #2C4A6E;
+      --gold:       #C9A84C;
+      --gold-light: #E2C97E;
+      --cream:      #F5F0E8;
+      --white:      #FFFFFF;
+      --text-primary: #0D1B2A;
+      --text-muted:   #5A7190;
+      --text-light:   #8FA3BC;
+      --border:       #D8E4F0;
+      --bg:           #F2F6FB;
+      --bg-card:      #FFFFFF;
+      --success:      #1A7A4A;
+      --danger:       #C0392B;
+      --warning:      #D4780A;
+      --info:         #1565C0;
+      --sidebar-w:    260px;
+      --header-h:     64px;
+    }
+
+    html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); }
+    #root { height: 100%; }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* LAYOUT */
+    .app-layout { display: flex; height: 100vh; overflow: hidden; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .sidebar-logo {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sidebar-logo h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      color: var(--white);
+      letter-spacing: 0.5px;
+    }
+    .sidebar-logo span { color: var(--gold); }
+    .sidebar-logo p { font-size: 11px; color: var(--text-light); margin-top: 2px; letter-spacing: 1.5px; text-transform: uppercase; }
+
+    .sidebar-section { padding: 16px 12px 4px; }
+    .sidebar-section-label { font-size: 10px; color: var(--text-light); letter-spacing: 2px; text-transform: uppercase; padding: 0 12px; margin-bottom: 4px; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 8px;
+      cursor: pointer; color: #8FA3BC;
+      font-size: 13.5px; font-weight: 400;
+      transition: all 0.15s; user-select: none;
+      margin-bottom: 1px;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: #C5D8F0; }
+    .nav-item.active { background: rgba(201,168,76,0.15); color: var(--gold-light); font-weight: 500; }
+    .nav-item .nav-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+    .nav-item .nav-badge {
+      margin-left: auto; background: var(--gold);
+      color: var(--navy); font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 10px;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding: 16px 12px;
+    }
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .user-card:hover { background: rgba(255,255,255,0.06); }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--slate));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: white; flex-shrink: 0;
+    }
+    .user-info .user-name { font-size: 13px; color: #C5D8F0; font-weight: 500; }
+    .user-info .user-role { font-size: 11px; color: var(--text-light); }
+
+    /* MAIN */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* HEADER */
+    .top-header {
+      height: var(--header-h);
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 28px; gap: 16px; flex-shrink: 0;
+    }
+    .header-title { font-family: 'DM Serif Display', serif; font-size: 20px; flex: 1; }
+    .header-title span { color: var(--text-muted); font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 400; margin-left: 8px; }
+
+    .search-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 14px;
+      font-size: 13px; color: var(--text-muted);
+      width: 240px; cursor: text;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      border: none; transition: all 0.15s; font-family: inherit;
+    }
+    .btn-primary { background: var(--navy); color: white; }
+    .btn-primary:hover { background: var(--navy-mid); }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-gold:hover { background: var(--gold-light); }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg); color: var(--text-primary); }
+    .btn-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fca5a5; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* CONTENT */
+    .content-area { flex: 1; overflow-y: auto; padding: 28px; }
+
+    /* CARDS */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 18px 22px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title { font-size: 15px; font-weight: 600; }
+    .card-body { padding: 22px; }
+
+    /* STATS GRID */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      position: relative; overflow: hidden;
+    }
+    .stat-card::after {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: var(--gold);
+    }
+    .stat-card.blue::after { background: #1565C0; }
+    .stat-card.green::after { background: var(--success); }
+    .stat-card.red::after { background: var(--danger); }
+    .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .stat-value { font-size: 28px; font-weight: 600; font-family: 'DM Serif Display', serif; }
+    .stat-change { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .stat-change.up { color: var(--success); }
+    .stat-change.down { color: var(--danger); }
+    .stat-icon { position: absolute; right: 20px; top: 20px; font-size: 28px; opacity: 0.12; }
+
+    /* GRID */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+    /* TABLE */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left; font-size: 11px; font-weight: 600;
+      color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .data-table td {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      font-size: 13.5px; vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: var(--bg); }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+    }
+    .badge-success { background: #D1FAE5; color: #065F46; }
+    .badge-warning { background: #FEF3C7; color: #92400E; }
+    .badge-danger  { background: #FEE2E2; color: #991B1B; }
+    .badge-info    { background: #DBEAFE; color: #1E40AF; }
+    .badge-neutral { background: #F1F5F9; color: #475569; }
+    .badge-gold    { background: #FEF9C3; color: #78350F; }
+
+    /* AVATAR */
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-mid), var(--slate));
+      color: white; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* PIPELINE */
+    .pipeline-board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; }
+    .pipeline-col {
+      min-width: 240px; flex-shrink: 0;
+      background: var(--bg); border-radius: 12px; padding: 14px;
+    }
+    .pipeline-col-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .pipeline-col-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+    .pipeline-col-count {
+      background: white; border: 1px solid var(--border);
+      font-size: 11px; font-weight: 600; color: var(--text-primary);
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .deal-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 10px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .deal-card:hover { border-color: var(--gold); box-shadow: 0 2px 12px rgba(201,168,76,0.15); }
+    .deal-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .deal-card p  { font-size: 12px; color: var(--text-muted); }
+    .deal-amount  { font-size: 15px; font-weight: 600; color: var(--navy); margin-top: 10px; font-family: 'DM Serif Display', serif; }
+
+    /* FORM */
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase; }
+    .form-control {
+      width: 100%; padding: 9px 14px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13.5px; font-family: inherit; color: var(--text-primary);
+      background: white; transition: border-color 0.15s; outline: none;
+    }
+    .form-control:focus { border-color: var(--navy-mid); box-shadow: 0 0 0 3px rgba(30,51,84,0.08); }
+    select.form-control { cursor: pointer; }
+    textarea.form-control { resize: vertical; min-height: 100px; }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; backdrop-filter: blur(2px);
+    }
+    .modal {
+      background: white; border-radius: 16px;
+      width: 520px; max-width: 95vw; max-height: 90vh;
+      display: flex; flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h2 { font-family: 'DM Serif Display', serif; font-size: 20px; }
+    .modal-close { cursor: pointer; color: var(--text-light); font-size: 20px; padding: 4px; border-radius: 6px; border: none; background: none; }
+    .modal-close:hover { background: var(--bg); color: var(--text-primary); }
+    .modal-body { padding: 24px; overflow-y: auto; }
+    .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+    .tab-item {
+      padding: 10px 18px; font-size: 13.5px; font-weight: 500;
+      color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent;
+      margin-bottom: -1px; transition: all 0.15s; user-select: none;
+    }
+    .tab-item:hover { color: var(--text-primary); }
+    .tab-item.active { color: var(--navy); border-bottom-color: var(--navy); }
+
+    /* ACTIVITY */
+    .activity-feed { display: flex; flex-direction: column; gap: 0; }
+    .activity-item {
+      display: flex; gap: 14px; padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 15px;
+    }
+    .activity-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    /* CHART MOCK */
+    .chart-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0 8px; }
+    .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+    .chart-bar {
+      width: 100%; background: var(--navy);
+      border-radius: 4px 4px 0 0;
+      transition: opacity 0.15s; cursor: pointer; min-height: 4px;
+    }
+    .chart-bar:hover { opacity: 0.75; }
+    .chart-bar.gold { background: var(--gold); }
+    .chart-label { font-size: 10px; color: var(--text-muted); }
+
+    /* TAG */
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 3px 10px; border-radius: 20px; font-size: 12px; color: var(--text-muted);
+    }
+
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+    .empty-state h3 { font-size: 16px; color: var(--text-primary); margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; }
+
+    /* LOADING */
+    .loading { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--navy); border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+
+    /* WORKFLOW */
+    .workflow-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+      display: flex; align-items: center; gap: 16px;
+      margin-bottom: 12px;
+    }
+    .workflow-status { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .workflow-status.active { background: var(--success); box-shadow: 0 0 0 3px rgba(26,122,74,0.15); }
+    .workflow-status.inactive { background: var(--text-light); }
+
+    /* REPORT */
+    .report-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .report-card:hover { border-color: var(--navy-mid); box-shadow: 0 2px 16px rgba(13,27,42,0.08); }
+    .report-icon { font-size: 28px; margin-bottom: 12px; }
+    .report-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .report-card p { font-size: 12px; color: var(--text-muted); }
+
+    /* TOGGLE */
+    .toggle {
+      position: relative; width: 40px; height: 22px;
+      background: var(--border); border-radius: 11px;
+      cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle.on { background: var(--success); }
+    .toggle::after {
+      content: ''; position: absolute;
+      width: 16px; height: 16px; background: white; border-radius: 50%;
+      top: 3px; left: 3px; transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle.on::after { transform: translateX(18px); }
+
+    /* SOCIAL POST CARD */
+    .post-card {
+      background: white; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    }
+    .post-platform { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .platform-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .platform-dot.linkedin { background: #0A66C2; }
+    .platform-dot.twitter  { background: #1DA1F2; }
+    .platform-dot.facebook { background: #1877F2; }
+    .platform-dot.instagram { background: #E4405F; }
+
+    /* AUTH */
+    .auth-container {
+      min-height: 100vh; display: flex;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--slate) 100%);
+    }
+    .auth-left {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 60px;
+    }
+    .auth-right {
+      width: 480px; background: white; display: flex;
+      flex-direction: column; justify-content: center; padding: 60px;
+    }
+    .auth-brand h1 { font-family: 'DM Serif Display', serif; font-size: 48px; color: white; line-height: 1; }
+    .auth-brand h1 span { color: var(--gold); }
+    .auth-brand p { color: rgba(255,255,255,0.65); font-size: 16px; margin-top: 16px; line-height: 1.6; max-width: 360px; }
+    .auth-features { margin-top: 40px; display: flex; flex-direction: column; gap: 12px; }
+    .auth-feature { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.8); font-size: 14px; }
+    .auth-feature-icon { width: 32px; height: 32px; background: rgba(201,168,76,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+
+    .auth-form h2 { font-family: 'DM Serif Display', serif; font-size: 28px; margin-bottom: 6px; }
+    .auth-form p { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+    .auth-divider { text-align: center; color: var(--text-muted); font-size: 12px; margin: 16px 0; position: relative; }
+    .auth-divider::before, .auth-divider::after { content: ''; position: absolute; top: 50%; width: 42%; height: 1px; background: var(--border); }
+    .auth-divider::before { left: 0; }
+    .auth-divider::after { right: 0; }
+    .auth-footer { margin-top: 24px; text-align: center; font-size: 13px; color: var(--text-muted); }
+    .auth-footer a { color: var(--navy); font-weight: 600; cursor: pointer; text-decoration: none; }
+
+    /* UTIL */
+    .flex { display: flex; }
+    .flex-center { display: flex; align-items: center; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; }
+    .gap-8  { gap: 8px; }
+    .gap-12 { gap: 12px; }
+    .gap-16 { gap: 16px; }
+    .mt-4  { margin-top: 4px; }
+    .mt-8  { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-24 { margin-top: 24px; }
+    .mb-16 { margin-bottom: 16px; }
+    .mb-24 { margin-bottom: 24px; }
+    .text-sm   { font-size: 12px; }
+    .text-muted { color: var(--text-muted); }
+    .font-serif { font-family: 'DM Serif Display', serif; }
+    .w-full { width: 100%; }
+    .overflow-hidden { overflow: hidden; }
+
+    @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+// ──────────────── SUPABASE ────────────────
+const SUPABASE_URL = 'https://uieteeigqkbvuvlrbcrq.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVpZXRlZWlncWtidnV2bHJiY3JxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxMzQ5MjQsImV4cCI6MjA4MzcxMDkyNH0.qshu_fofjfQ9LwspM4SvAkibleMNECjmxXiemRuI0jU';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ──────────────── HELPERS ────────────────
+const initials = (name='') => name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+const fmtDate  = d => d ? new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+const fmtCurrency = n => n != null ? '₹' + Number(n).toLocaleString('en-IN') : '—';
+const clsx = (...args) => args.filter(Boolean).join(' ');
+
+// ──────────────── LOADING SPINNER ────────────────
+const Spinner = () => <div className="loading"><span className="spinner"></span>Loading…</div>;
+
+// ──────────────── MODAL ────────────────
+const Modal = ({ title, onClose, footer, children, wide }) => (
+  <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
+    <div className="modal" style={wide?{width:680}:{}}>
+      <div className="modal-header">
+        <h2>{title}</h2>
+        <button className="modal-close" onClick={onClose}>✕</button>
+      </div>
+      <div className="modal-body">{children}</div>
+      {footer && <div className="modal-footer">{footer}</div>}
+    </div>
+  </div>
+);
+
+// ──────────────── AUTH ────────────────
+const AuthPage = ({ onAuth }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState('login'); // login | signup
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [fullName, setFullName] = useState('');
+
+  const handleSubmit = async () => {
+    setError(''); setLoading(true);
+    try {
+      if (mode === 'login') {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        onAuth(data.user);
+      } else {
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+        if (error) throw error;
+        if (data.user) {
+          // upsert into public.users
+          await supabase.from('users').upsert({ id: data.user.id, email, full_name: fullName });
+          onAuth(data.user);
+        }
+      }
+    } catch(e) { setError(e.message); }
+    setLoading(false);
+  };
+
+  return (
+    <div className="auth-container">
+      <div className="auth-left">
+        <div className="auth-brand">
+          <h1>Nex<span>CRM</span></h1>
+          <p>The complete enterprise CRM platform. Manage contacts, deals, and relationships with precision.</p>
+          <div className="auth-features">
+            {[['📊','Advanced Analytics & Reports'],['🔗','Full Pipeline Management'],['📧','Email & Template Engine'],['⚡','Workflow Automation']].map(([icon,text]) => (
+              <div className="auth-feature" key={text}>
+                <div className="auth-feature-icon">{icon}</div>{text}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="auth-right">
+        <div className="auth-form">
+          <h2>{mode==='login' ? 'Welcome back' : 'Create account'}</h2>
+          <p>{mode==='login' ? 'Sign in to your NexCRM account' : 'Get started with NexCRM today'}</p>
+          {error && <div style={{background:'#fef2f2',border:'1px solid #fca5a5',color:'#991b1b',padding:'10px 14px',borderRadius:8,fontSize:13,marginBottom:16}}>{error}</div>}
+          {mode==='signup' && (
+            <div className="form-group">
+              <label className="form-label">Full Name</label>
+              <input className="form-control" placeholder="John Smith" value={fullName} onChange={e=>setFullName(e.target.value)} />
+            </div>
+          )}
+          <div className="form-group">
+            <label className="form-label">Email Address</label>
+            <input className="form-control" type="email" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Password</label>
+            <input className="form-control" type="password" placeholder="••••••••" value={password} onChange={e=>setPassword(e.target.value)}
+              onKeyDown={e=>e.key==='Enter'&&handleSubmit()} />
+          </div>
+          <button className="btn btn-primary w-full" style={{justifyContent:'center',padding:'11px 16px',fontSize:14}} onClick={handleSubmit} disabled={loading}>
+            {loading ? <><span className="spinner"></span>Processing…</> : (mode==='login' ? 'Sign In' : 'Create Account')}
+          </button>
+          <div className="auth-footer">
+            {mode==='login' ? <>Don't have an account? <a onClick={()=>setMode('signup')}>Sign up</a></> : <>Already have an account? <a onClick={()=>setMode('login')}>Sign in</a></>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ──────────────── DASHBOARD ────────────────
+const Dashboard = ({ user }) => {
+  const [stats, setStats] = useState({ contacts:0, companies:0, opportunities:0, tasks:0, revenue:0 });
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [topDeals, setTopDeals] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      const [c, co, op, ta, ac, deals] = await Promise.all([
+        supabase.from('contacts').select('id', {count:'exact',head:true}),
+        supabase.from('companies').select('id', {count:'exact',head:true}),
+        supabase.from('opportunities').select('id,amount', {count:'exact'}),
+        supabase.from('tasks').select('id', {count:'exact',head:true}),
+        supabase.from('activities').select('*').order('created_at',{ascending:false}).limit(5),
+        supabase.from('opportunities').select('*').order('amount',{ascending:false}).limit(5),
+      ]);
+      const revenue = (op.data||[]).reduce((sum,o)=>sum+(Number(o.amount)||0),0);
+      setStats({ contacts:c.count||0, companies:co.count||0, opportunities:op.count||0, tasks:ta.count||0, revenue });
+      setRecentActivities(ac.data||[]);
+      setTopDeals(deals.data||[]);
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
+  const barData = [40,65,55,80,70,90,75,100].map((h,i)=>({h,label:months[i]}));
+
+  const activityIcons = { call:'📞', meeting:'🤝', email:'📧', note:'📝', 'follow-up':'🔔' };
+
+  return loading ? <Spinner /> : (
+    <div>
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Total Contacts</div>
+          <div className="stat-value">{stats.contacts}</div>
+          <div className="stat-change up">↑ Active this month</div>
+          <div className="stat-icon">👤</div>
+        </div>
+        <div className="stat-card blue">
+          <div className="stat-label">Companies</div>
+          <div className="stat-value">{stats.companies}</div>
+          <div className="stat-change">Across all industries</div>
+          <div className="stat-icon">🏢</div>
+        </div>
+        <div className="stat-card green">
+          <div className="stat-label">Pipeline Value</div>
+          <div className="stat-value" style={{fontSize:22}}>{fmtCurrency(stats.revenue)}</div>
+          <div className="stat-change up">{stats.opportunities} open deals</div>
+          <div className="stat-icon">💰</div>
+        </div>
+        <div className="stat-card red">
+          <div className="stat-label">Open Tasks</div>
+          <div className="stat-value">{stats.tasks}</div>
+          <div className="stat-change down">Pending completion</div>
+          <div className="stat-icon">✅</div>
+        </div>
+      </div>
+
+      <div className="grid-2" style={{marginBottom:20}}>
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">Revenue Pipeline (Monthly)</div>
+            <span className="badge badge-success">This Year</span>
+          </div>
+          <div className="card-body">
+            <div className="chart-bars">
+              {barData.map((b,i)=>(
+                <div className="chart-bar-wrap" key={b.label}>
+                  <div className="chart-bar" style={{height:`${b.h}%`}} />
+                  <div className="chart-label">{b.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">Top Opportunities</div>
+            <span className="text-sm text-muted">By value</span>
+          </div>
+          <div style={{overflow:'hidden'}}>
+            {topDeals.length === 0 ? (
+              <div style={{padding:24,textAlign:'center',color:'var(--text-muted)',fontSize:13}}>No deals yet</div>
+            ) : topDeals.map(d=>(
+              <div key={d.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'12px 22px',borderBottom:'1px solid var(--border)'}}>
+                <div>
+                  <div style={{fontSize:13,fontWeight:600}}>{d.title}</div>
+                  <div style={{fontSize:12,color:'var(--text-muted)'}}>{d.stage}</div>
+                </div>
+                <div style={{fontFamily:'DM Serif Display,serif',fontSize:15,fontWeight:600,color:'var(--navy)'}}>{fmtCurrency(d.amount)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Recent Activities</div>
+          <span className="badge badge-neutral">Last 5</span>
+        </div>
+        <div className="card-body">
+          {recentActivities.length === 0 ? (
+            <div className="empty-state" style={{padding:'30px 0'}}>
+              <div className="empty-icon">📋</div>
+              <p>No recent activities</p>
+            </div>
+          ) : (
+            <div className="activity-feed">
+              {recentActivities.map(a=>(
+                <div className="activity-item" key={a.id}>
+                  <div className="activity-dot" style={{background:'var(--bg)'}}>
+                    {activityIcons[a.type] || '📌'}
+                  </div>
+                  <div>
+                    <div style={{fontSize:13,fontWeight:500,textTransform:'capitalize'}}>{a.type || 'Activity'}</div>
+                    <div className="activity-meta">{a.description || '—'} · {fmtDate(a.activity_date||a.created_at)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ──────────────── CONTACTS & COMPANIES ────────────────
+const ContactsPage = () => {
+  const [tab, setTab] = useState('contacts');
+  const [contacts, setContacts] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [c, co] = await Promise.all([
+      supabase.from('contacts').select('*,companies(name)').order('created_at',{ascending:false}),
+      supabase.from('companies').select('*').order('created_at',{ascending:false}),
+    ]);
+    setContacts(c.data||[]);
+    setCompanies(co.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const openAdd = () => { setForm({}); setShowModal(true); };
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (tab === 'contacts') {
+      await supabase.from('contacts').insert({ ...form, created_by: user.id });
+    } else {
+      await supabase.from('companies').insert({ ...form, created_by: user.id });
+    }
+    setSaving(false); setShowModal(false); load();
+  };
+
+  const deleteRow = async (id) => {
+    if (!confirm('Delete this record?')) return;
+    if (tab === 'contacts') await supabase.from('contacts').delete().eq('id',id);
+    else await supabase.from('companies').delete().eq('id',id);
+    load();
+  };
+
+  const filteredContacts = contacts.filter(c => !search || c.full_name?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase()));
+  const filteredCompanies = companies.filter(c => !search || c.name?.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div>
+          <div className="tabs" style={{margin:0}}>
+            {['contacts','companies'].map(t=>(
+              <div key={t} className={clsx('tab-item',tab===t&&'active')} onClick={()=>setTab(t)} style={{textTransform:'capitalize'}}>
+                {t==='contacts'?'👤 Contacts':'🏢 Companies'} <span className="badge badge-neutral" style={{marginLeft:8,fontSize:11}}>{t==='contacts'?contacts.length:companies.length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex gap-8">
+          <input className="search-bar" placeholder={`Search ${tab}…`} value={search} onChange={e=>setSearch(e.target.value)} style={{border:'1px solid var(--border)'}} />
+          <button className="btn btn-primary" onClick={openAdd}>+ Add {tab==='contacts'?'Contact':'Company'}</button>
+        </div>
+      </div>
+
+      <div className="card">
+        {loading ? <Spinner /> : tab==='contacts' ? (
+          <table className="data-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Job Title</th><th>Company</th><th>Added</th><th></th></tr></thead>
+            <tbody>
+              {filteredContacts.length===0 ? <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">👤</div><h3>No contacts yet</h3><p>Add your first contact to get started</p></div></td></tr>
+              : filteredContacts.map(c=>(
+                <tr key={c.id}>
+                  <td><div className="flex-center gap-8"><div className="avatar">{initials(c.full_name)}</div><span style={{fontWeight:500}}>{c.full_name}</span></div></td>
+                  <td className="text-muted">{c.email||'—'}</td>
+                  <td className="text-muted">{c.phone||'—'}</td>
+                  <td>{c.job_title||'—'}</td>
+                  <td>{c.companies?.name||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(c.created_at)}</td>
+                  <td><button className="btn btn-ghost btn-sm" onClick={()=>deleteRow(c.id)}>Delete</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <table className="data-table">
+            <thead><tr><th>Company</th><th>Industry</th><th>Website</th><th>Phone</th><th>Address</th><th>Added</th><th></th></tr></thead>
+            <tbody>
+              {filteredCompanies.length===0 ? <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">🏢</div><h3>No companies yet</h3></div></td></tr>
+              : filteredCompanies.map(c=>(
+                <tr key={c.id}>
+                  <td><div className="flex-center gap-8"><div className="avatar" style={{background:'linear-gradient(135deg,var(--gold),var(--slate))'}}>{initials(c.name)}</div><span style={{fontWeight:500}}>{c.name}</span></div></td>
+                  <td>{c.industry||'—'}</td>
+                  <td><a href={c.website} target="_blank" style={{color:'var(--info)',textDecoration:'none'}}>{c.website||'—'}</a></td>
+                  <td className="text-muted">{c.phone||'—'}</td>
+                  <td className="text-muted">{c.address||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(c.created_at)}</td>
+                  <td><button className="btn btn-ghost btn-sm" onClick={()=>deleteRow(c.id)}>Delete</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {showModal && (
+        <Modal title={`Add ${tab==='contacts'?'Contact':'Company'}`} onClose={()=>setShowModal(false)}
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Save'}</button></>}>
+          {tab==='contacts' ? (
+            <div className="grid-2">
+              <div className="form-group"><label className="form-label">Full Name *</label><input className="form-control" value={form.full_name||''} onChange={e=>setForm({...form,full_name:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Email</label><input className="form-control" type="email" value={form.email||''} onChange={e=>setForm({...form,email:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Phone</label><input className="form-control" value={form.phone||''} onChange={e=>setForm({...form,phone:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Job Title</label><input className="form-control" value={form.job_title||''} onChange={e=>setForm({...form,job_title:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Company</label>
+                <select className="form-control" value={form.company_id||''} onChange={e=>setForm({...form,company_id:e.target.value})}>
+                  <option value="">— Select Company —</option>
+                  {companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            </div>
+          ) : (
+            <div className="grid-2">
+              <div className="form-group"><label className="form-label">Company Name *</label><input className="form-control" value={form.name||''} onChange={e=>setForm({...form,name:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Industry</label><input className="form-control" value={form.industry||''} onChange={e=>setForm({...form,industry:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Website</label><input className="form-control" value={form.website||''} onChange={e=>setForm({...form,website:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Phone</label><input className="form-control" value={form.phone||''} onChange={e=>setForm({...form,phone:e.target.value})} /></div>
+              <div className="form-group" style={{gridColumn:'1/-1'}}><label className="form-label">Address</label><input className="form-control" value={form.address||''} onChange={e=>setForm({...form,address:e.target.value})} /></div>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── PIPELINE ────────────────
+const STAGES = ['Prospecting','Qualification','Proposal','Negotiation','Closed Won','Closed Lost'];
+const STAGE_COLORS = { 'Prospecting':'#64748b','Qualification':'#2563eb','Proposal':'#d97706','Negotiation':'#7c3aed','Closed Won':'#059669','Closed Lost':'#dc2626' };
+
+const PipelinePage = () => {
+  const [deals, setDeals] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ stage: STAGES[0] });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [d, co, c] = await Promise.all([
+      supabase.from('opportunities').select('*,companies(name),contacts(full_name)').order('created_at',{ascending:false}),
+      supabase.from('companies').select('id,name'),
+      supabase.from('contacts').select('id,full_name'),
+    ]);
+    setDeals(d.data||[]);
+    setCompanies(co.data||[]);
+    setContacts(c.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabase.from('opportunities').insert({ ...form, owner_id: user.id, company_id: form.company_id||null, contact_id: form.contact_id||null, amount: form.amount ? Number(form.amount) : null });
+    setSaving(false); setShowModal(false); setForm({stage:STAGES[0]}); load();
+  };
+
+  const byStage = STAGES.map(s => ({ stage: s, items: deals.filter(d => d.stage === s) }));
+  const total = deals.reduce((s,d)=>s+(Number(d.amount)||0),0);
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div className="flex-center gap-12">
+          <span className="badge badge-success">Pipeline Value: {fmtCurrency(total)}</span>
+          <span className="badge badge-neutral">{deals.length} deals</span>
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ New Deal</button>
+      </div>
+
+      {loading ? <Spinner /> : (
+        <div className="pipeline-board">
+          {byStage.map(({ stage, items }) => (
+            <div className="pipeline-col" key={stage}>
+              <div className="pipeline-col-header">
+                <span className="pipeline-col-title" style={{color: STAGE_COLORS[stage]}}>{stage}</span>
+                <span className="pipeline-col-count">{items.length}</span>
+              </div>
+              {items.length === 0 ? <div style={{fontSize:12,color:'var(--text-light)',textAlign:'center',padding:'20px 0'}}>No deals</div>
+              : items.map(d => (
+                <div className="deal-card" key={d.id}>
+                  <h4>{d.title}</h4>
+                  <p>{d.companies?.name || '—'}</p>
+                  {d.contacts?.full_name && <p style={{marginTop:2}}>👤 {d.contacts.full_name}</p>}
+                  <div className="deal-amount">{fmtCurrency(d.amount)}</div>
+                  {d.close_date && <div style={{fontSize:11,color:'var(--text-muted)',marginTop:6}}>🗓 Close: {fmtDate(d.close_date)}</div>}
+                </div>
+              ))}
+              <div style={{fontSize:12,color:'var(--text-muted)',marginTop:8,textAlign:'right',fontWeight:600}}>
+                {fmtCurrency(items.reduce((s,d)=>s+(Number(d.amount)||0),0))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showModal && (
+        <Modal title="New Opportunity" onClose={()=>setShowModal(false)} wide
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Create Deal'}</button></>}>
+          <div className="grid-2">
+            <div className="form-group" style={{gridColumn:'1/-1'}}><label className="form-label">Deal Title *</label><input className="form-control" value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})} /></div>
+            <div className="form-group"><label className="form-label">Company</label>
+              <select className="form-control" value={form.company_id||''} onChange={e=>setForm({...form,company_id:e.target.value})}>
+                <option value="">— Select —</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label className="form-label">Contact</label>
+              <select className="form-control" value={form.contact_id||''} onChange={e=>setForm({...form,contact_id:e.target.value})}>
+                <option value="">— Select —</option>{contacts.map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label className="form-label">Amount (₹)</label><input className="form-control" type="number" value={form.amount||''} onChange={e=>setForm({...form,amount:e.target.value})} /></div>
+            <div className="form-group"><label className="form-label">Stage</label>
+              <select className="form-control" value={form.stage} onChange={e=>setForm({...form,stage:e.target.value})}>
+                {STAGES.map(s=><option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label className="form-label">Close Date</label><input className="form-control" type="date" value={form.close_date||''} onChange={e=>setForm({...form,close_date:e.target.value})} /></div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── TASKS & ACTIVITIES ────────────────
+const TasksPage = () => {
+  const [tab, setTab] = useState('tasks');
+  const [tasks, setTasks] = useState([]);
+  const [activities, setActivities] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ status:'Pending' });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [t, a, c] = await Promise.all([
+      supabase.from('tasks').select('*,contacts(full_name)').order('created_at',{ascending:false}),
+      supabase.from('activities').select('*,contacts(full_name)').order('activity_date',{ascending:false}).limit(30),
+      supabase.from('contacts').select('id,full_name'),
+    ]);
+    setTasks(t.data||[]); setActivities(a.data||[]); setContacts(c.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (tab === 'tasks') {
+      await supabase.from('tasks').insert({ ...form, assigned_to: user.id });
+    } else {
+      await supabase.from('activities').insert({ ...form, user_id: user.id, activity_date: form.activity_date || new Date().toISOString() });
+    }
+    setSaving(false); setShowModal(false); setForm({status:'Pending'}); load();
+  };
+
+  const toggleTask = async (id, status) => {
+    const next = status === 'Completed' ? 'Pending' : 'Completed';
+    await supabase.from('tasks').update({ status: next }).eq('id', id);
+    load();
+  };
+
+  const statusBadge = s => {
+    const m = { Completed:'badge-success', Pending:'badge-warning', 'In Progress':'badge-info', Overdue:'badge-danger' };
+    return <span className={`badge ${m[s]||'badge-neutral'}`}>{s}</span>;
+  };
+
+  const actTypes = ['call','meeting','email','note','follow-up'];
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div className="tabs" style={{margin:0}}>
+          {['tasks','activities'].map(t=>(
+            <div key={t} className={clsx('tab-item',tab===t&&'active')} onClick={()=>setTab(t)} style={{textTransform:'capitalize'}}>
+              {t==='tasks'?'✅ Tasks':'📋 Activities'} <span className="badge badge-neutral" style={{marginLeft:8,fontSize:11}}>{t==='tasks'?tasks.length:activities.length}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ New {tab==='tasks'?'Task':'Activity'}</button>
+      </div>
+
+      <div className="card">
+        {loading ? <Spinner /> : tab==='tasks' ? (
+          <table className="data-table">
+            <thead><tr><th></th><th>Title</th><th>Description</th><th>Contact</th><th>Due Date</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {tasks.length===0 ? <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">✅</div><h3>No tasks yet</h3></div></td></tr>
+              : tasks.map(t=>(
+                <tr key={t.id} style={{opacity:t.status==='Completed'?0.6:1}}>
+                  <td><input type="checkbox" checked={t.status==='Completed'} onChange={()=>toggleTask(t.id,t.status)} style={{cursor:'pointer',width:16,height:16}} /></td>
+                  <td style={{fontWeight:500,textDecoration:t.status==='Completed'?'line-through':''}}>{t.title}</td>
+                  <td className="text-muted text-sm">{t.description||'—'}</td>
+                  <td>{t.contacts?.full_name||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(t.due_date)}</td>
+                  <td>{statusBadge(t.status)}</td>
+                  <td><button className="btn btn-ghost btn-sm" onClick={async()=>{if(confirm('Delete?')){await supabase.from('tasks').delete().eq('id',t.id);load();}}}>Del</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <table className="data-table">
+            <thead><tr><th>Type</th><th>Description</th><th>Contact</th><th>Date</th></tr></thead>
+            <tbody>
+              {activities.length===0 ? <tr><td colSpan={4}><div className="empty-state"><div className="empty-icon">📋</div><h3>No activities yet</h3></div></td></tr>
+              : activities.map(a=>(
+                <tr key={a.id}>
+                  <td><span className="badge badge-neutral" style={{textTransform:'capitalize'}}>{a.type||'—'}</span></td>
+                  <td>{a.description||'—'}</td>
+                  <td>{a.contacts?.full_name||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(a.activity_date)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {showModal && (
+        <Modal title={`New ${tab==='tasks'?'Task':'Activity'}`} onClose={()=>setShowModal(false)}
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Save'}</button></>}>
+          {tab==='tasks' ? (
+            <div>
+              <div className="form-group"><label className="form-label">Title *</label><input className="form-control" value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})} /></div>
+              <div className="form-group"><label className="form-label">Description</label><textarea className="form-control" value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})} /></div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Contact</label>
+                  <select className="form-control" value={form.contact_id||''} onChange={e=>setForm({...form,contact_id:e.target.value})}>
+                    <option value="">— None —</option>{contacts.map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Due Date</label><input className="form-control" type="date" value={form.due_date||''} onChange={e=>setForm({...form,due_date:e.target.value})} /></div>
+                <div className="form-group"><label className="form-label">Status</label>
+                  <select className="form-control" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>
+                    {['Pending','In Progress','Completed','Overdue'].map(s=><option key={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="form-group"><label className="form-label">Type</label>
+                <select className="form-control" value={form.type||''} onChange={e=>setForm({...form,type:e.target.value})}>
+                  <option value="">— Select type —</option>{actTypes.map(t=><option key={t} value={t} style={{textTransform:'capitalize'}}>{t}</option>)}
+                </select>
+              </div>
+              <div className="form-group"><label className="form-label">Description</label><textarea className="form-control" value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})} /></div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Contact</label>
+                  <select className="form-control" value={form.contact_id||''} onChange={e=>setForm({...form,contact_id:e.target.value})}>
+                    <option value="">— None —</option>{contacts.map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Date & Time</label><input className="form-control" type="datetime-local" value={form.activity_date||''} onChange={e=>setForm({...form,activity_date:e.target.value})} /></div>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── EMAILS & TEMPLATES ────────────────
+const EmailsPage = () => {
+  const [tab, setTab] = useState('emails');
+  const [emails, setEmails] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [opportunities, setOpportunities] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [e, t, c, op] = await Promise.all([
+      supabase.from('emails').select('*,contacts(full_name),opportunities(title)').order('created_at',{ascending:false}).limit(30),
+      supabase.from('email_templates').select('*').order('created_at',{ascending:false}),
+      supabase.from('contacts').select('id,full_name'),
+      supabase.from('opportunities').select('id,title'),
+    ]);
+    setEmails(e.data||[]); setTemplates(t.data||[]); setContacts(c.data||[]); setOpportunities(op.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (tab === 'emails') {
+      await supabase.from('emails').insert({ ...form, sender_id: user.id, sent_at: new Date().toISOString() });
+    } else {
+      await supabase.from('email_templates').insert({ ...form, created_by: user.id });
+    }
+    setSaving(false); setShowModal(false); setForm({}); load();
+  };
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div className="tabs" style={{margin:0}}>
+          {['emails','templates'].map(t=>(
+            <div key={t} className={clsx('tab-item',tab===t&&'active')} onClick={()=>setTab(t)} style={{textTransform:'capitalize'}}>
+              {t==='emails'?'📧 Sent Emails':'📝 Templates'} <span className="badge badge-neutral" style={{marginLeft:8,fontSize:11}}>{t==='emails'?emails.length:templates.length}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ {tab==='emails'?'Log Email':'New Template'}</button>
+      </div>
+
+      <div className="card">
+        {loading ? <Spinner /> : tab==='emails' ? (
+          <table className="data-table">
+            <thead><tr><th>Subject</th><th>To (Contact)</th><th>Opportunity</th><th>Body Preview</th><th>Sent At</th></tr></thead>
+            <tbody>
+              {emails.length===0 ? <tr><td colSpan={5}><div className="empty-state"><div className="empty-icon">📧</div><h3>No emails logged yet</h3></div></td></tr>
+              : emails.map(e=>(
+                <tr key={e.id}>
+                  <td style={{fontWeight:500}}>{e.subject}</td>
+                  <td>{e.contacts?.full_name||'—'}</td>
+                  <td>{e.opportunities?.title||'—'}</td>
+                  <td className="text-muted text-sm" style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{e.body||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(e.sent_at||e.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <table className="data-table">
+            <thead><tr><th>Template Name</th><th>Subject</th><th>Body Preview</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+              {templates.length===0 ? <tr><td colSpan={5}><div className="empty-state"><div className="empty-icon">📝</div><h3>No templates yet</h3></div></td></tr>
+              : templates.map(t=>(
+                <tr key={t.id}>
+                  <td style={{fontWeight:500}}>{t.name}</td>
+                  <td>{t.subject}</td>
+                  <td className="text-muted text-sm" style={{maxWidth:240,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.body||'—'}</td>
+                  <td className="text-muted text-sm">{fmtDate(t.created_at)}</td>
+                  <td><button className="btn btn-ghost btn-sm" onClick={async()=>{if(confirm('Delete?')){await supabase.from('email_templates').delete().eq('id',t.id);load();}}}>Delete</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {showModal && (
+        <Modal title={tab==='emails'?'Log Sent Email':'New Email Template'} onClose={()=>setShowModal(false)} wide
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Save'}</button></>}>
+          {tab==='emails' ? (
+            <div>
+              <div className="form-group"><label className="form-label">Subject *</label><input className="form-control" value={form.subject||''} onChange={e=>setForm({...form,subject:e.target.value})} /></div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Contact *</label>
+                  <select className="form-control" value={form.contact_id||''} onChange={e=>setForm({...form,contact_id:e.target.value})}>
+                    <option value="">— Select —</option>{contacts.map(c=><option key={c.id} value={c.id}>{c.full_name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Opportunity</label>
+                  <select className="form-control" value={form.opportunity_id||''} onChange={e=>setForm({...form,opportunity_id:e.target.value})}>
+                    <option value="">— None —</option>{opportunities.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="form-group"><label className="form-label">Body</label><textarea className="form-control" style={{minHeight:140}} value={form.body||''} onChange={e=>setForm({...form,body:e.target.value})} /></div>
+            </div>
+          ) : (
+            <div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Template Name *</label><input className="form-control" value={form.name||''} onChange={e=>setForm({...form,name:e.target.value})} /></div>
+                <div className="form-group"><label className="form-label">Subject *</label><input className="form-control" value={form.subject||''} onChange={e=>setForm({...form,subject:e.target.value})} /></div>
+              </div>
+              <div className="form-group"><label className="form-label">Body</label><textarea className="form-control" style={{minHeight:160}} value={form.body||''} onChange={e=>setForm({...form,body:e.target.value})} /></div>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── SOCIAL MEDIA ────────────────
+const SocialPage = () => {
+  const [tab, setTab] = useState('posts');
+  const [posts, setPosts] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ status: 'draft', platform: 'LinkedIn' });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [p, a] = await Promise.all([
+      supabase.from('social_media_posts').select('*,social_media_accounts(account_name,platform)').order('created_at',{ascending:false}),
+      supabase.from('social_media_accounts').select('*').order('created_at',{ascending:false}),
+    ]);
+    setPosts(p.data||[]); setAccounts(a.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (tab === 'posts') {
+      const acct = accounts[0];
+      await supabase.from('social_media_posts').insert({ ...form, account_id: form.account_id || (acct?.id), posted_at: form.status==='published' ? new Date().toISOString() : null });
+    } else {
+      await supabase.from('social_media_accounts').insert({ ...form, user_id: user.id });
+    }
+    setSaving(false); setShowModal(false); setForm({status:'draft',platform:'LinkedIn'}); load();
+  };
+
+  const platforms = ['LinkedIn','Twitter','Facebook','Instagram'];
+  const platformColors = { LinkedIn:'#0A66C2', Twitter:'#1DA1F2', Facebook:'#1877F2', Instagram:'#E4405F' };
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div className="tabs" style={{margin:0}}>
+          {['posts','accounts'].map(t=>(
+            <div key={t} className={clsx('tab-item',tab===t&&'active')} onClick={()=>setTab(t)} style={{textTransform:'capitalize'}}>
+              {t==='posts'?'📢 Posts':'🔗 Accounts'} <span className="badge badge-neutral" style={{marginLeft:8,fontSize:11}}>{t==='posts'?posts.length:accounts.length}</span>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ {tab==='posts'?'New Post':'Add Account'}</button>
+      </div>
+
+      {loading ? <Spinner /> : tab==='posts' ? (
+        <div>
+          {posts.length===0 ? <div className="card"><div className="empty-state"><div className="empty-icon">📢</div><h3>No posts yet</h3><p>Create your first social media post</p></div></div>
+          : posts.map(p=>(
+            <div className="post-card" key={p.id}>
+              <div className="post-platform">
+                <div className="platform-dot" style={{background:platformColors[p.platform]||'#64748b'}} />
+                <span style={{fontSize:13,fontWeight:600,color:platformColors[p.platform]||'#64748b'}}>{p.platform}</span>
+                {p.social_media_accounts?.account_name && <span className="text-muted text-sm">@{p.social_media_accounts.account_name}</span>}
+                <span className={`badge ${p.status==='published'?'badge-success':p.status==='scheduled'?'badge-info':'badge-neutral'} ml-auto`} style={{marginLeft:'auto',textTransform:'capitalize'}}>{p.status}</span>
+              </div>
+              <p style={{fontSize:13.5,lineHeight:1.6,color:'var(--text-primary)'}}>{p.content}</p>
+              {p.posted_at && <div style={{fontSize:12,color:'var(--text-muted)',marginTop:8}}>Posted: {fmtDate(p.posted_at)}</div>}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="card">
+          <table className="data-table">
+            <thead><tr><th>Platform</th><th>Account Name</th><th>Profile URL</th><th>Added</th><th></th></tr></thead>
+            <tbody>
+              {accounts.length===0 ? <tr><td colSpan={5}><div className="empty-state"><div className="empty-icon">🔗</div><h3>No accounts connected</h3></div></td></tr>
+              : accounts.map(a=>(
+                <tr key={a.id}>
+                  <td><span style={{fontWeight:600,color:platformColors[a.platform]||'#64748b'}}>{a.platform}</span></td>
+                  <td>@{a.account_name}</td>
+                  <td><a href={a.profile_url} target="_blank" style={{color:'var(--info)',textDecoration:'none',fontSize:12}}>{a.profile_url||'—'}</a></td>
+                  <td className="text-muted text-sm">{fmtDate(a.created_at)}</td>
+                  <td><button className="btn btn-ghost btn-sm" onClick={async()=>{if(confirm('Delete?')){await supabase.from('social_media_accounts').delete().eq('id',a.id);load();}}}>Delete</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showModal && (
+        <Modal title={tab==='posts'?'New Social Post':'Add Social Account'} onClose={()=>setShowModal(false)} wide
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Save'}</button></>}>
+          {tab==='posts' ? (
+            <div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Platform</label>
+                  <select className="form-control" value={form.platform} onChange={e=>setForm({...form,platform:e.target.value})}>
+                    {platforms.map(p=><option key={p}>{p}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Account</label>
+                  <select className="form-control" value={form.account_id||''} onChange={e=>setForm({...form,account_id:e.target.value})}>
+                    <option value="">— Select Account —</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.platform} — @{a.account_name}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Status</label>
+                  <select className="form-control" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>
+                    {['draft','scheduled','published'].map(s=><option key={s} style={{textTransform:'capitalize'}}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="form-group"><label className="form-label">Content *</label><textarea className="form-control" style={{minHeight:140}} placeholder="Write your post content…" value={form.content||''} onChange={e=>setForm({...form,content:e.target.value})} /></div>
+            </div>
+          ) : (
+            <div>
+              <div className="grid-2">
+                <div className="form-group"><label className="form-label">Platform</label>
+                  <select className="form-control" value={form.platform} onChange={e=>setForm({...form,platform:e.target.value})}>
+                    {platforms.map(p=><option key={p}>{p}</option>)}
+                  </select>
+                </div>
+                <div className="form-group"><label className="form-label">Account Name</label><input className="form-control" placeholder="yourhandle" value={form.account_name||''} onChange={e=>setForm({...form,account_name:e.target.value})} /></div>
+                <div className="form-group" style={{gridColumn:'1/-1'}}><label className="form-label">Profile URL</label><input className="form-control" placeholder="https://…" value={form.profile_url||''} onChange={e=>setForm({...form,profile_url:e.target.value})} /></div>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── REPORTS ────────────────
+const ReportsPage = () => {
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ report_type: 'sales' });
+  const [saving, setSaving] = useState(false);
+  const [summary, setSummary] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [r, op, c, t] = await Promise.all([
+      supabase.from('reports').select('*').order('generated_at',{ascending:false}),
+      supabase.from('opportunities').select('amount,stage'),
+      supabase.from('contacts').select('id',{count:'exact',head:true}),
+      supabase.from('tasks').select('status'),
+    ]);
+    setReports(r.data||[]);
+    const total = (op.data||[]).reduce((s,o)=>s+(Number(o.amount)||0),0);
+    const won = (op.data||[]).filter(o=>o.stage==='Closed Won').reduce((s,o)=>s+(Number(o.amount)||0),0);
+    const tasks_done = (t.data||[]).filter(x=>x.status==='Completed').length;
+    setSummary({ total_pipeline: total, won_revenue: won, contacts: c.count||0, tasks_total: t.data?.length||0, tasks_done });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabase.from('reports').insert({ ...form, generated_by: user.id });
+    setSaving(false); setShowModal(false); setForm({report_type:'sales'}); load();
+  };
+
+  const reportTypes = [
+    { type:'sales', icon:'💰', title:'Sales Performance', desc:'Revenue, pipeline value, and deal metrics' },
+    { type:'contacts', icon:'👥', title:'Contact Growth', desc:'New contacts, companies and engagement rate' },
+    { type:'tasks', icon:'✅', title:'Task Completion', desc:'Task performance and team productivity' },
+    { type:'activities', icon:'📊', title:'Activity Summary', desc:'Calls, meetings, and follow-up tracking' },
+    { type:'pipeline', icon:'🚀', title:'Pipeline Analysis', desc:'Stage-by-stage opportunity breakdown' },
+    { type:'email', icon:'📧', title:'Email Engagement', desc:'Email open rates and response tracking' },
+  ];
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div>
+          <h3 style={{fontSize:15,fontWeight:600}}>Analytics & Reports</h3>
+          <p className="text-muted text-sm" style={{marginTop:2}}>Track performance and generate custom reports</p>
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ New Report</button>
+      </div>
+
+      {loading ? <Spinner /> : (
+        <>
+          {summary && (
+            <div className="stats-grid mb-24" style={{marginBottom:24}}>
+              <div className="stat-card green">
+                <div className="stat-label">Won Revenue</div>
+                <div className="stat-value" style={{fontSize:22}}>{fmtCurrency(summary.won_revenue)}</div>
+                <div className="stat-change">Closed Won deals</div>
+                <div className="stat-icon">💰</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Total Pipeline</div>
+                <div className="stat-value" style={{fontSize:22}}>{fmtCurrency(summary.total_pipeline)}</div>
+                <div className="stat-change">All open deals</div>
+                <div className="stat-icon">📈</div>
+              </div>
+              <div className="stat-card blue">
+                <div className="stat-label">Total Contacts</div>
+                <div className="stat-value">{summary.contacts}</div>
+                <div className="stat-change">In your CRM</div>
+                <div className="stat-icon">👥</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Task Completion</div>
+                <div className="stat-value">{summary.tasks_total ? Math.round(summary.tasks_done/summary.tasks_total*100) : 0}%</div>
+                <div className="stat-change">{summary.tasks_done}/{summary.tasks_total} tasks done</div>
+                <div className="stat-icon">✅</div>
+              </div>
+            </div>
+          )}
+
+          <div className="card mb-24" style={{marginBottom:24}}>
+            <div className="card-header"><div className="card-title">Report Templates</div></div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:16,padding:20}}>
+              {reportTypes.map(rt=>(
+                <div className="report-card" key={rt.type}>
+                  <div className="report-icon">{rt.icon}</div>
+                  <h3>{rt.title}</h3>
+                  <p>{rt.desc}</p>
+                  <button className="btn btn-ghost btn-sm" style={{marginTop:12}} onClick={()=>{setForm({report_type:rt.type,name:rt.title});setShowModal(true);}}>Generate</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header"><div className="card-title">Generated Reports</div></div>
+            <table className="data-table">
+              <thead><tr><th>Name</th><th>Type</th><th>Filters</th><th>Generated At</th></tr></thead>
+              <tbody>
+                {reports.length===0 ? <tr><td colSpan={4}><div className="empty-state"><div className="empty-icon">📊</div><h3>No reports generated yet</h3></div></td></tr>
+                : reports.map(r=>(
+                  <tr key={r.id}>
+                    <td style={{fontWeight:500}}>{r.name}</td>
+                    <td><span className="badge badge-info" style={{textTransform:'capitalize'}}>{r.report_type}</span></td>
+                    <td className="text-muted text-sm">{r.filters ? JSON.stringify(r.filters) : '—'}</td>
+                    <td className="text-muted text-sm">{fmtDate(r.generated_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {showModal && (
+        <Modal title="Generate Report" onClose={()=>setShowModal(false)}
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Generate'}</button></>}>
+          <div className="form-group"><label className="form-label">Report Name *</label><input className="form-control" value={form.name||''} onChange={e=>setForm({...form,name:e.target.value})} /></div>
+          <div className="form-group"><label className="form-label">Report Type</label>
+            <select className="form-control" value={form.report_type} onChange={e=>setForm({...form,report_type:e.target.value})}>
+              {reportTypes.map(rt=><option key={rt.type} value={rt.type}>{rt.title}</option>)}
+            </select>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── WORKFLOWS ────────────────
+const WorkflowsPage = () => {
+  const [workflows, setWorkflows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ is_active: true });
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from('workflows').select('*').order('created_at',{ascending:false});
+    setWorkflows(data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async () => {
+    setSaving(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    await supabase.from('workflows').insert({ ...form, created_by: user.id });
+    setSaving(false); setShowModal(false); setForm({is_active:true}); load();
+  };
+
+  const toggleActive = async (id, is_active) => {
+    await supabase.from('workflows').update({ is_active: !is_active }).eq('id', id);
+    load();
+  };
+
+  const triggerEvents = ['new_contact','new_deal','deal_stage_changed','task_overdue','email_received','deal_closed'];
+  const actions = ['send_email','create_task','notify_user','update_stage','assign_to_rep','add_tag'];
+
+  return (
+    <div>
+      <div className="flex-between mb-24">
+        <div>
+          <h3 style={{fontSize:15,fontWeight:600}}>Workflow Automation</h3>
+          <p className="text-muted text-sm" style={{marginTop:2}}>Automate repetitive tasks with trigger-based rules</p>
+        </div>
+        <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ New Workflow</button>
+      </div>
+
+      {loading ? <Spinner /> : workflows.length === 0 ? (
+        <div className="card"><div className="empty-state"><div className="empty-icon">⚡</div><h3>No workflows yet</h3><p>Create automation rules to save time</p></div></div>
+      ) : workflows.map(w=>(
+        <div className="workflow-card" key={w.id}>
+          <div className={`workflow-status ${w.is_active?'active':'inactive'}`} />
+          <div style={{flex:1}}>
+            <div style={{fontWeight:600,fontSize:14}}>{w.name}</div>
+            <div style={{fontSize:12,color:'var(--text-muted)',marginTop:4}}>
+              <span className="tag" style={{marginRight:6}}>⚡ {w.trigger_event}</span>
+              <span>→</span>
+              <span className="tag" style={{marginLeft:6}}>🎯 {w.action}</span>
+            </div>
+          </div>
+          <div className={`toggle ${w.is_active?'on':''}`} onClick={()=>toggleActive(w.id,w.is_active)} title={w.is_active?'Deactivate':'Activate'} />
+          <span className={`badge ${w.is_active?'badge-success':'badge-neutral'}`}>{w.is_active?'Active':'Inactive'}</span>
+          <button className="btn btn-ghost btn-sm" onClick={async()=>{if(confirm('Delete?')){await supabase.from('workflows').delete().eq('id',w.id);load();}}}>Delete</button>
+        </div>
+      ))}
+
+      {showModal && (
+        <Modal title="New Workflow" onClose={()=>setShowModal(false)}
+          footer={<><button className="btn btn-ghost" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={save} disabled={saving}>{saving?'Saving…':'Create Workflow'}</button></>}>
+          <div className="form-group"><label className="form-label">Workflow Name *</label><input className="form-control" value={form.name||''} onChange={e=>setForm({...form,name:e.target.value})} /></div>
+          <div className="grid-2">
+            <div className="form-group"><label className="form-label">Trigger Event</label>
+              <select className="form-control" value={form.trigger_event||''} onChange={e=>setForm({...form,trigger_event:e.target.value})}>
+                <option value="">— Select Trigger —</option>{triggerEvents.map(t=><option key={t} value={t} style={{textTransform:'capitalize'}}>{t.replace(/_/g,' ')}</option>)}
+              </select>
+            </div>
+            <div className="form-group"><label className="form-label">Action</label>
+              <select className="form-control" value={form.action||''} onChange={e=>setForm({...form,action:e.target.value})}>
+                <option value="">— Select Action —</option>{actions.map(a=><option key={a} value={a}>{a.replace(/_/g,' ')}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="form-group flex-center gap-12">
+            <label className="form-label" style={{margin:0}}>Active immediately</label>
+            <div className={`toggle ${form.is_active?'on':''}`} onClick={()=>setForm({...form,is_active:!form.is_active})} />
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── USER MANAGEMENT / SETTINGS ────────────────
+const SettingsPage = ({ user }) => {
+  const [tab, setTab] = useState('users');
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [roleName, setRoleName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [profileForm, setProfileForm] = useState({ full_name: user?.user_metadata?.full_name || '', email: user?.email || '' });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [u, r] = await Promise.all([
+      supabase.from('users').select('*,roles(name)').order('created_at',{ascending:false}),
+      supabase.from('roles').select('*'),
+    ]);
+    setUsers(u.data||[]); setRoles(r.data||[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const addRole = async () => {
+    setSaving(true);
+    await supabase.from('roles').insert({ name: roleName });
+    setSaving(false); setShowRoleModal(false); setRoleName(''); load();
+  };
+
+  const signOut = async () => {
+    if (confirm('Sign out?')) {
+      await supabase.auth.signOut();
+      window.location.reload();
+    }
+  };
+
+  return (
+    <div>
+      <div className="tabs mb-24">
+        {[['users','👥 Users'],['roles','🏷 Roles'],['profile','👤 My Profile'],['security','🔒 Security']].map(([t,label])=>(
+          <div key={t} className={clsx('tab-item',tab===t&&'active')} onClick={()=>setTab(t)}>{label}</div>
+        ))}
+      </div>
+
+      {loading ? <Spinner /> : (
+        <>
+          {tab==='users' && (
+            <div className="card">
+              <div className="card-header"><div className="card-title">System Users</div><span className="badge badge-neutral">{users.length} users</span></div>
+              <table className="data-table">
+                <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+                <tbody>
+                  {users.length===0 ? <tr><td colSpan={4}><div className="empty-state" style={{padding:'30px 0'}}><p>No users yet</p></div></td></tr>
+                  : users.map(u=>(
+                    <tr key={u.id}>
+                      <td><div className="flex-center gap-8"><div className="avatar">{initials(u.full_name)}</div><span style={{fontWeight:500}}>{u.full_name||'—'}</span></div></td>
+                      <td className="text-muted">{u.email}</td>
+                      <td>{u.roles?.name ? <span className="badge badge-gold">{u.roles.name}</span> : <span className="badge badge-neutral">No role</span>}</td>
+                      <td className="text-muted text-sm">{fmtDate(u.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab==='roles' && (
+            <div>
+              <div className="flex-between mb-16">
+                <span className="text-muted text-sm">{roles.length} roles defined</span>
+                <button className="btn btn-primary" onClick={()=>setShowRoleModal(true)}>+ Add Role</button>
+              </div>
+              <div className="card">
+                <table className="data-table">
+                  <thead><tr><th>Role Name</th><th>ID</th></tr></thead>
+                  <tbody>
+                    {roles.length===0 ? <tr><td colSpan={2}><div className="empty-state" style={{padding:'30px 0'}}><p>No roles defined</p></div></td></tr>
+                    : roles.map(r=>(
+                      <tr key={r.id}>
+                        <td><span className="badge badge-gold">{r.name}</span></td>
+                        <td className="text-muted text-sm" style={{fontFamily:'monospace'}}>{r.id}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {showRoleModal && (
+                <Modal title="Add Role" onClose={()=>setShowRoleModal(false)}
+                  footer={<><button className="btn btn-ghost" onClick={()=>setShowRoleModal(false)}>Cancel</button><button className="btn btn-primary" onClick={addRole} disabled={saving}>{saving?'Saving…':'Add Role'}</button></>}>
+                  <div className="form-group"><label className="form-label">Role Name *</label><input className="form-control" placeholder="e.g. Sales Manager" value={roleName} onChange={e=>setRoleName(e.target.value)} /></div>
+                </Modal>
+              )}
+            </div>
+          )}
+
+          {tab==='profile' && (
+            <div className="card" style={{maxWidth:560}}>
+              <div className="card-header"><div className="card-title">Profile Information</div></div>
+              <div className="card-body">
+                <div style={{display:'flex',alignItems:'center',gap:16,marginBottom:24}}>
+                  <div className="user-avatar" style={{width:56,height:56,fontSize:20}}>{initials(profileForm.full_name||user?.email||'U')}</div>
+                  <div><div style={{fontWeight:600}}>{profileForm.full_name||'—'}</div><div className="text-muted text-sm">{profileForm.email}</div></div>
+                </div>
+                <div className="form-group"><label className="form-label">Full Name</label><input className="form-control" value={profileForm.full_name} onChange={e=>setProfileForm({...profileForm,full_name:e.target.value})} /></div>
+                <div className="form-group"><label className="form-label">Email</label><input className="form-control" type="email" value={profileForm.email} disabled style={{opacity:0.6}} /></div>
+                <button className="btn btn-primary">Update Profile</button>
+              </div>
+            </div>
+          )}
+
+          {tab==='security' && (
+            <div className="card" style={{maxWidth:560}}>
+              <div className="card-header"><div className="card-title">Security Settings</div></div>
+              <div className="card-body">
+                <div style={{padding:'16px 0',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                  <div><div style={{fontWeight:500,fontSize:14}}>Change Password</div><div className="text-muted text-sm">Update your account password</div></div>
+                  <button className="btn btn-ghost btn-sm">Change</button>
+                </div>
+                <div style={{padding:'16px 0',borderBottom:'1px solid var(--border)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                  <div><div style={{fontWeight:500,fontSize:14}}>Two-Factor Authentication</div><div className="text-muted text-sm">Add an extra layer of security</div></div>
+                  <button className="btn btn-ghost btn-sm">Enable</button>
+                </div>
+                <div style={{padding:'16px 0',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                  <div><div style={{fontWeight:500,fontSize:14,color:'var(--danger)'}}>Sign Out</div><div className="text-muted text-sm">Sign out of all devices</div></div>
+                  <button className="btn btn-danger btn-sm" onClick={signOut}>Sign Out</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+// ──────────────── APP SHELL ────────────────
+const NAV_ITEMS = [
+  { key: 'dashboard',   icon: '📊', label: 'Dashboard',      section: 'main' },
+  { key: 'contacts',    icon: '👤', label: 'Contacts',        section: 'crm' },
+  { key: 'pipeline',    icon: '🚀', label: 'Pipeline',        section: 'crm' },
+  { key: 'tasks',       icon: '✅', label: 'Tasks',           section: 'crm' },
+  { key: 'emails',      icon: '📧', label: 'Emails',          section: 'engage' },
+  { key: 'social',      icon: '📢', label: 'Social Media',    section: 'engage' },
+  { key: 'reports',     icon: '📈', label: 'Reports',         section: 'insights' },
+  { key: 'workflows',   icon: '⚡', label: 'Workflows',       section: 'insights' },
+  { key: 'settings',    icon: '⚙️', label: 'Settings',        section: 'system' },
+];
+
+const PAGE_TITLES = { dashboard:'Dashboard', contacts:'Contacts & Companies', pipeline:'Sales Pipeline', tasks:'Tasks & Activities', emails:'Emails & Templates', social:'Social Media', reports:'Reports & Analytics', workflows:'Workflow Automation', settings:'User Management' };
+
+const AppShell = ({ user }) => {
+  const [page, setPage] = useState('dashboard');
+
+  const sections = [
+    { key:'main', label:'Overview' },
+    { key:'crm', label:'CRM' },
+    { key:'engage', label:'Engagement' },
+    { key:'insights', label:'Insights' },
+    { key:'system', label:'System' },
+  ];
+
+  const renderPage = () => {
+    const props = { user };
+    switch(page) {
+      case 'dashboard': return <Dashboard {...props} />;
+      case 'contacts':  return <ContactsPage />;
+      case 'pipeline':  return <PipelinePage />;
+      case 'tasks':     return <TasksPage />;
+      case 'emails':    return <EmailsPage />;
+      case 'social':    return <SocialPage />;
+      case 'reports':   return <ReportsPage />;
+      case 'workflows': return <WorkflowsPage />;
+      case 'settings':  return <SettingsPage {...props} />;
+      default: return null;
+    }
+  };
+
+  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
+
+  return (
+    <div className="app-layout">
+      <div className="sidebar">
+        <div className="sidebar-logo">
+          <h1>Nex<span>CRM</span></h1>
+          <p>Enterprise Edition</p>
+        </div>
+
+        {sections.map(sec => {
+          const items = NAV_ITEMS.filter(n=>n.section===sec.key);
+          if (!items.length) return null;
+          return (
+            <div className="sidebar-section" key={sec.key}>
+              <div className="sidebar-section-label">{sec.label}</div>
+              {items.map(item=>(
+                <div key={item.key} className={clsx('nav-item',page===item.key&&'active')} onClick={()=>setPage(item.key)}>
+                  <span className="nav-icon">{item.icon}</span>
+                  {item.label}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+
+        <div className="sidebar-bottom">
+          <div className="user-card" onClick={()=>setPage('settings')}>
+            <div className="user-avatar">{initials(userName)}</div>
+            <div className="user-info">
+              <div className="user-name">{userName}</div>
+              <div className="user-role">Administrator</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="main-area">
+        <div className="top-header">
+          <div className="header-title">
+            {PAGE_TITLES[page]}
+            <span>/ {new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span>
+          </div>
+          <div className="search-bar">🔍 Search CRM…</div>
+          <div className="avatar" style={{cursor:'pointer'}} onClick={()=>setPage('settings')}>{initials(userName)}</div>
+        </div>
+
+        <div className="content-area">
+          {renderPage()}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ──────────────── ROOT ────────────────
+const App = () => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) return (
+    <div style={{height:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--navy)'}}>
+      <div style={{textAlign:'center',color:'white'}}>
+        <div style={{fontFamily:'DM Serif Display,serif',fontSize:32,marginBottom:16}}>Nex<span style={{color:'#C9A84C'}}>CRM</span></div>
+        <div className="spinner" style={{borderTopColor:'#C9A84C',width:28,height:28}} />
+      </div>
+    </div>
+  );
+
+  if (!user) return <AuthPage onAuth={setUser} />;
+  return <AppShell user={user} />;
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
